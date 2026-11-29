@@ -31,14 +31,14 @@
   <main>
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
     <h1>Aile Arşivi</h1>
-    <p>Soy ağacını, aile hikâyesini ve belgeleri açmak için arşiv anahtarını gir.</p>
+    <p>Soy ağacını, aile hikâyesini ve belgeleri açmak için 16 karakterli arşiv şifreni gir.</p>
     <form id="unlock-form">
-      <label for="archive-key">Arşiv anahtarı</label>
-      <input id="archive-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" required>
+      <label for="archive-key">Arşiv şifresi</label>
+      <input id="archive-key" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required>
       <button id="unlock-button" type="submit">Arşivi aç</button>
       <p id="unlock-status" role="status" aria-live="polite"></p>
     </form>
   </main>
-  <script src="./unlock.js" defer></script>
+  <script src="./unlock.js?v=2" defer></script>
 </body>
 </html>

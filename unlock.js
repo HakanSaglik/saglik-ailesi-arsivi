@@ -6,6 +6,7 @@
   const button = document.querySelector('#unlock-button');
   const status = document.querySelector('#unlock-status');
   const decoder = new TextDecoder();
+  const wrappedKey = {"salt":"iV2LmfuIcQPW0kLPxc0WRw==","iv":"BJ7b7lXMHnngkjDL","ciphertext":"SBJ/YDs8GQZbbeuCwI56X+b6PZx3DvKhWTS7QFfJIpHrFyX6OhCcQJNh0y9Gh/iT"};
   let ciphertext;
 
   function bytesFromBase64(value) {
@@ -23,6 +24,22 @@
     if (!response.ok) throw new Error('Archive request failed');
     ciphertext = new Uint8Array(await response.arrayBuffer());
     return ciphertext;
+  }
+
+  async function unlockArchiveKey(password) {
+    const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+    const wrappingKey = await crypto.subtle.deriveKey(
+      {name:'PBKDF2', hash:'SHA-256', salt:bytesFromBase64(wrappedKey.salt), iterations:600000},
+      material,
+      {name:'AES-GCM', length:256},
+      false,
+      ['decrypt']
+    );
+    return crypto.subtle.decrypt(
+      {name:'AES-GCM', iv:bytesFromBase64(wrappedKey.iv)},
+      wrappingKey,
+      bytesFromBase64(wrappedKey.ciphertext)
+    );
   }
 
   async function decryptArchive(key, bytes) {
@@ -61,9 +78,9 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const normalized = input.value.replace(/[\s-]/g,'');
-    if (!/^[a-f\d]{64}$/i.test(normalized)) {
-      setStatus('Arşiv anahtarını eksiksiz yapıştır.',true);
+    const password = input.value.replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[0-9A-HJKMNP-TV-Z]{16}$/.test(password)) {
+      setStatus('16 karakterli arşiv şifreni eksiksiz gir.', true);
       return;
     }
     if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
@@ -73,13 +90,12 @@
     button.disabled = true;
     setStatus('Arşiv açılıyor…');
     try {
-      const bytes = await encryptedArchive();
-      const key = Uint8Array.from(normalized.match(/.{2}/g), hex=>Number.parseInt(hex,16));
-      const archive = await decryptArchive(key, bytes);
+      const key = await unlockArchiveKey(password);
+      const archive = await decryptArchive(key, await encryptedArchive());
       input.value = '';
       renderArchive(archive);
     } catch (error) {
-      setStatus(error.name === 'OperationError' ? 'Arşiv anahtarı eşleşmedi. Anahtarı yeniden yapıştır.' : 'Arşiv yüklenemedi. Biraz sonra tekrar dene.',true);
+      setStatus(error.name === 'OperationError' ? 'Arşiv şifresi hatalı. Yeniden dene.' : 'Arşiv yüklenemedi. Biraz sonra tekrar dene.',true);
     } finally {
       button.disabled = false;
     }
