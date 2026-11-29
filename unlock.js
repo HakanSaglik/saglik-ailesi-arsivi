@@ -2,11 +2,13 @@
   'use strict';
 
   const form = document.querySelector('#unlock-form');
+  const instructions = document.querySelector('#unlock-instructions');
   const input = document.querySelector('#archive-key');
   const button = document.querySelector('#unlock-button');
   const status = document.querySelector('#unlock-status');
   const decoder = new TextDecoder();
   const wrappedKey = {"salt":"iV2LmfuIcQPW0kLPxc0WRw==","iv":"BJ7b7lXMHnngkjDL","ciphertext":"SBJ/YDs8GQZbbeuCwI56X+b6PZx3DvKhWTS7QFfJIpHrFyX6OhCcQJNh0y9Gh/iT"};
+  const linkEnvelope = {"iv":"h5LZlJZsYRNjgHsr","ciphertext":"s6UZAwho4SR4ioI1iB3cYYPLyOD3Q5t1O7oaaK/4PY1ustXKK1NoMUGcw4Tz/gQv"};
   let ciphertext;
 
   function bytesFromBase64(value) {
@@ -35,11 +37,21 @@
       false,
       ['decrypt']
     );
+    return unwrapDataKey(wrappingKey, wrappedKey);
+  }
+
+  function unwrapDataKey(key, envelope) {
     return crypto.subtle.decrypt(
-      {name:'AES-GCM', iv:bytesFromBase64(wrappedKey.iv)},
-      wrappingKey,
-      bytesFromBase64(wrappedKey.ciphertext)
+      {name:'AES-GCM', iv:bytesFromBase64(envelope.iv)},
+      key,
+      bytesFromBase64(envelope.ciphertext)
     );
+  }
+
+  async function unlockLinkKey(code) {
+    const bytes = bytesFromBase64(code.replace(/-/g, '+').replace(/_/g, '/'));
+    const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+    return unwrapDataKey(key, linkEnvelope);
   }
 
   async function decryptArchive(key, bytes) {
@@ -76,28 +88,58 @@
     status.textContent = message;
   }
 
-  form.addEventListener('submit', async event => {
+  async function openArchive(getKey, invalidMessage, progress = 'Arşiv açılıyor…') {
+    if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
+      setStatus('Arşivi açmak için güncel bir tarayıcı kullan.', true);
+      return false;
+    }
+    button.disabled = true;
+    setStatus(progress);
+    try {
+      const key = await getKey();
+      const archive = await decryptArchive(key, await encryptedArchive());
+      input.value = '';
+      renderArchive(archive);
+      return true;
+    } catch (error) {
+      setStatus(error.name === 'OperationError' ? invalidMessage : 'Arşiv yüklenemedi. Biraz sonra tekrar dene.', true);
+      return false;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  form.addEventListener('submit', event => {
     event.preventDefault();
+    if (button.disabled) return;
     const password = input.value.replace(/[\s-]/g, '').toUpperCase();
     if (!/^[0-9A-HJKMNP-TV-Z]{16}$/.test(password)) {
       setStatus('16 karakterli arşiv şifreni eksiksiz gir.', true);
       return;
     }
-    if (!globalThis.crypto?.subtle || !globalThis.DecompressionStream) {
-      setStatus('Arşivi açmak için güncel bir tarayıcı kullan.',true);
+    return openArchive(() => unlockArchiveKey(password), 'Arşiv şifresi hatalı. Yeniden dene.');
+  });
+
+  async function openPrivateLink() {
+    const prefix = '#erisim=';
+    if (!location.hash.startsWith(prefix)) return;
+    const code = location.hash.slice(prefix.length);
+    history.replaceState(null, '', location.pathname + location.search);
+
+    const invalidMessage = 'Özel bağlantı geçersiz. Orijinal bağlantıyı yeniden aç.';
+    if (!/^[A-Za-z0-9_-]{43}$/.test(code)) {
+      setStatus(invalidMessage, true);
       return;
     }
-    button.disabled = true;
-    setStatus('Arşiv açılıyor…');
-    try {
-      const key = await unlockArchiveKey(password);
-      const archive = await decryptArchive(key, await encryptedArchive());
-      input.value = '';
-      renderArchive(archive);
-    } catch (error) {
-      setStatus(error.name === 'OperationError' ? 'Arşiv şifresi hatalı. Yeniden dene.' : 'Arşiv yüklenemedi. Biraz sonra tekrar dene.',true);
-    } finally {
-      button.disabled = false;
+
+    form.hidden = true;
+    instructions.hidden = true;
+    const opened = await openArchive(() => unlockLinkKey(code), invalidMessage, 'Özel bağlantı açılıyor…');
+    if (!opened) {
+      form.hidden = false;
+      instructions.hidden = false;
     }
-  });
+  }
+
+  void openPrivateLink();
 })();
