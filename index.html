@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#163a37">
+  <title>Aile Arşivi</title>
+  <style>
+    :root {font-family:system-ui,sans-serif;color:#233b3e;background:#edf3ef;color-scheme:light}
+    * {box-sizing:border-box}
+    body {margin:0;min-height:100vh;display:grid;place-items:center;padding:1.1rem;background:radial-gradient(ellipse at 22% 5%,#cddfd4,transparent 68%),#edf3ef}
+    main {width:min(100%,29rem);padding:2.25rem;border-radius:1.05rem;background:white;border:1px solid #d5e4db;box-shadow:0 16px 48px #1b3d321d}
+    h1 {font:normal clamp(2rem,8vw,3.15rem)/1.13 Georgia,serif;letter-spacing:-.045em;margin:.85rem 0 .6rem}
+    p {color:#425c5b;line-height:1.58;margin:.8rem 0}
+    svg {display:block;padding:.65rem;width:2.9rem;height:2.9rem;border-radius:.77rem;background:#1b4a41;color:#edcd91;fill:none;stroke:currentColor;stroke-width:1.62}
+    form {display:grid;gap:.6rem;margin-top:1.4rem}
+    label {font-size:.91rem;font-weight:650}
+    input,button {font:inherit;border-radius:.48rem;padding:.67rem;min-height:2.7rem}
+    input {width:100%;border:1px solid #bfcfc5;color:#253d3c}
+    button {color:#fff;border:1px solid #1b4a41;background:#1b4a41;cursor:pointer;font-weight:650}
+    button:disabled {opacity:.62;cursor:wait}
+    input:focus-visible,button:focus-visible {outline:3px solid #227e79;outline-offset:3px}
+    #unlock-status:not(:empty) {font-size:.9rem;margin:0;color:#365752}
+    #unlock-status[data-error="true"] {color:#872b29}
+    @media(max-width:400px) {main {padding:1.45rem}}
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>
+    <h1>Aile Arşivi</h1>
+    <p>Soy ağacını, aile hikâyesini ve belgeleri açmak için arşiv anahtarını gir.</p>
+    <form id="unlock-form">
+      <label for="archive-key">Arşiv anahtarı</label>
+      <input id="archive-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" required>
+      <button id="unlock-button" type="submit">Arşivi aç</button>
+      <p id="unlock-status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+  <script src="./unlock.js" defer></script>
+</body>
+</html>
